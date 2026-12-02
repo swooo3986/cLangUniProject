@@ -1,0 +1,4 @@
+time 26
+start 언덕
+goal 바다
+block 은행

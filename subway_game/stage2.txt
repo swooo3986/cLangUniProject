@@ -1,0 +1,4 @@
+time 20
+start 달빛
+goal 항구
+block 시장
