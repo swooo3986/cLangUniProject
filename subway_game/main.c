@@ -1,4 +1,4 @@
-/* main.c - 막차 탈출: 지하철 환승 퍼즐 게임 */
+/* main.c - 막차타고 집가기: 지하철 환승 퍼즐 게임 */
 #include <stdio.h>
 #include <stdlib.h>
 #include "map.h"
@@ -7,6 +7,7 @@
 
 #define STAGE_COUNT 3
 
+//print game rules
 static void print_rule(void)
 {
     printf("\n----- 게임 방법 -----\n");
@@ -17,19 +18,23 @@ static void print_rule(void)
     printf("점수 = 남은 시간x10 - 환승x5 - 힌트x10\n");
 }
 
-/* 전체 스테이지를 차례로 진행 */
+//play all stages in order, then save total score to rank
+//m: map (load_lines must be called first)
 static void play_game(Map *m)
 {
     int i, score, total = 0;
     char file[32], name[32];
 
     for (i = 1; i <= STAGE_COUNT; i++) {
+        //load stage file
         sprintf(file, "stage%d.txt", i);
+        //exception handling
         if (!load_stage(m, file)) {
             printf("%s 파일을 읽을 수 없습니다.\n", file);
             return;
         }
         printf("\n######## STAGE %d ########", i);
+        //play stage, stop if failed
         if (!play_stage(m, &score)) {
             printf("스테이지 %d에서 게임 오버! 총점: %d점\n", i, total);
             break;
@@ -39,30 +44,35 @@ static void play_game(Map *m)
             printf("\n모든 스테이지를 클리어했습니다!\n");
     }
 
+    //input name and save rank (0 = skip)
     printf("\n최종 점수: %d점\n", total);
     printf("랭킹에 등록할 이름 (공백 없이, 건너뛰려면 0) > ");
     if (scanf("%31s", name) == 1 && name[0] != '0')
         save_rank(name, total);
     while (getchar() != '\n')
-        ;   /* 남은 입력 비우기 */
+        ;   //clear remaining input
 }
 
+//main: load lines, show menu loop
+//return: 0 if normal exit, 1 if lines.txt load failed
 int main(void)
 {
     Map m;
     int choice;
 
 #ifdef _WIN32
-    system("chcp 65001 > nul");   /* 윈도우 콘솔에서 한글이 깨지지 않게 */
+    system("chcp 65001 > nul");   //set console to UTF-8 so Korean is not broken
 #endif
 
+    //exception handling
     if (!load_lines(&m, "lines.txt")) {
         printf("lines.txt 파일을 읽을 수 없습니다.\n");
         return 1;
     }
 
+    //menu loop
     while (1) {
-        printf("\n===== 막차 탈출 =====\n");
+        printf("\n===== 막차타고 집가기 =====\n");
         printf("1. 게임 시작\n2. 게임 방법\n3. 랭킹 보기\n4. 종료\n> ");
         choice = read_choice();
         if (choice == 1)
