@@ -3,12 +3,13 @@
 #include <string.h>
 #include <stdlib.h>
 #include "map.h"
+#include "color.h"
 
 //find station index by name
 //m: map
 //name: station name to find
 //return: station index if found, -1 if not found
-static int find_station(const Map *m, const char *name)
+int find_station(const Map *m, const char *name)
 {
     int i;
     //linear search over registered stations
@@ -58,6 +59,7 @@ int load_lines(Map *m, const char *filename)
     }
     //read line count
     m->stationCount = 0;
+    m->start = m->goal = -1;   //no stage loaded yet
     if (fscanf(fp, "%d", &m->lineCount) != 1 || m->lineCount <= 0 || m->lineCount > MAX_LINE) {
         printf("Error: Invalid line count in %s (1~%d)\n", filename, MAX_LINE);
         fclose(fp);
@@ -180,7 +182,7 @@ int find_pos(const Map *m, int line, int st)
 }
 
 //print whole subway map
-//current station = [ ], blocked = (공사), transfer station = *
+//current station = [ ], blocked = (공사), transfer station = *, goal = <도착>
 //m: map
 //cur: current station index (-1 if no highlight)
 void print_map(const Map *m, int cur)
@@ -189,26 +191,34 @@ void print_map(const Map *m, int cur)
 
     printf("\n========== 노선도 ==========\n");
     for (i = 0; i < m->lineCount; i++) {
-        printf("%s: ", m->lines[i].name);
+        printf("%s%s%s: ", line_color(i), m->lines[i].name, col(C_RESET));
         for (j = 0; j < m->lines[i].len; j++) {
             st = m->lines[i].st[j];
             if (j > 0)
                 printf(" - ");
-            //mark current station
+            //mark current station / blocked station / goal station with color
             if (st == cur)
-                printf("[%s]", m->stations[st].name);
+                printf("%s[%s]%s", col(C_CUR), m->stations[st].name, col(C_RESET));
+            else if (m->stations[st].blocked)
+                printf("%s%s%s", col(C_RED), m->stations[st].name, col(C_RESET));
+            else if (st == m->goal)
+                printf("%s%s%s", col(C_GREEN), m->stations[st].name, col(C_RESET));
             else
                 printf("%s", m->stations[st].name);
             //mark transfer station
             if (lines_of_station(m, st, tmp) > 1)
                 printf("*");
-            //mark blocked station
+            //mark blocked station / goal station
             if (m->stations[st].blocked)
-                printf("(공사)");
+                printf("%s(공사)%s", col(C_RED), col(C_RESET));
+            if (st == m->goal)
+                printf("%s<도착>%s", col(C_GREEN), col(C_RESET));
         }
         printf("\n");
     }
     printf("(* = 환승역, [ ] = 현재 위치)\n");
-    printf("목적지: %s\n", m->stations[m->goal].name);
+    //exception handling: goal not set yet (stage editor)
+    if (m->goal >= 0)
+        printf("목적지: %s\n", m->stations[m->goal].name);
     printf("============================\n");
 }

@@ -6,46 +6,71 @@
 ## 컴파일·실행
 ```
 cd subway_game
-gcc -o subway main.c map.c game.c rank.c
+gcc -o subway main.c map.c game.c rank.c editor.c color.c
 ./subway
 ```
 
 ## map.c - 노선도 읽기 / 출력
 | 함수 | 하는 일 | 반환값 |
 |---|---|---|
-| `find_station(m, name)` | 이름으로 역 번호 찾기 (선형 탐색) | 역 번호, 없으면 -1 |
+| `find_station(m, name)` | 이름으로 역 번호 찾기 (선형 탐색, 외부 공개) | 역 번호, 없으면 -1 |
 | `add_station(m, name)` | 역 등록. 같은 이름이면 기존 번호 재사용 → 환승역 자동 처리 | 역 번호, 역이 MAX_STATION 초과면 -1 |
 | `load_lines(m, filename)` | lines.txt 읽어서 노선·역 등록 | 성공 1 / 실패 0 |
 | `load_stage(m, filename)` | stageN.txt 읽어서 time/start/goal/block 설정 | 성공 1 / 실패 0 |
 | `lines_of_station(m, st, out)` | 그 역을 지나는 노선 목록을 out에 저장 | 노선 개수 (2 이상이면 환승역) |
 | `find_pos(m, line, st)` | 노선 안에서 역의 위치 | 위치, 없으면 -1 |
-| `print_map(m, cur)` | 전체 노선도 출력 (`[현재역]`, `*`환승역, `(공사)`) | 없음 |
+| `print_map(m, cur)` | 전체 노선도 출력 (`[현재역]`, `*`환승역, `(공사)`, `<도착>`, 색상) | 없음 |
 
 ## game.c - 게임 진행
 | 함수 | 하는 일 | 반환값 |
 |---|---|---|
 | `read_choice()` | 한 줄 입력을 숫자로 변환. 입력 종료 시 프로그램 종료 | 숫자, 숫자가 아니면 -1 |
+| `read_text(buf, size)` | 한 줄 문자열 입력 (줄바꿈 제거) | 글자 수 |
 | `find_best(m, line, pos, path, pathLen)` | 다익스트라로 도착역까지 최단 시간과 경로 계산 (이동 2분, 환승 5분, 공사역 제외) | 최단 시간, 못 가면 -1 |
 | `print_status(m, p)` | 현재 노선·위치·남은 시간·메뉴 출력 | 없음 |
 | `do_transfer(m, p)` | 현재 역에서 다른 노선으로 환승 (5분) | 성공 1 / 취소·환승역 아님 0 |
 | `do_move(m, p, dir)` | 앞(+1)/뒤(-1)로 한 정거장 이동 (2분) | 성공 1 / 종점·공사역 0 |
 | `show_hint(m, p)` | 최적 경로의 다음 행동 알려줌 (3분 차감) | 없음 |
-| `play_stage(m, score)` | 한 스테이지 진행, 클리어 시 점수 계산 | 클리어 1 / 실패 0 |
+| `print_route(m, states, n)` | 상태 배열을 `[A선] 청솔 → 한빛 ⇒ [B선] …` 형태로 출력 | 없음 |
+| `do_undo(p, hist, top)` | 스택에서 마지막 이동/환승을 pop해서 되돌림 (쓴 시간 반환, 1분 패널티) | 성공 1 / 스택 비었음 0 |
+| `print_compare(m, p, hist, top, best, bestLen)` | 내 경로(스택)와 최적 경로를 나란히 출력 | 없음 |
+| `play_stage(m, score)` | 한 스테이지 진행, 클리어 시 점수·경로 비교·별점 / 실패 시 정답 경로 출력 | 클리어 1 / 실패 0 |
 
 점수 = 남은 시간×10 − 환승×5 − 힌트×10 (최소 0)
 
 ## rank.c - 랭킹
 | 함수 | 하는 일 |
 |---|---|
-| `save_rank(name, score)` | rank.txt 맨 뒤에 "이름 점수" 추가 |
-| `show_rank()` | rank.txt 읽기 → 선택 정렬(점수 내림차순) → TOP 10 출력 |
+| `load_records(file, list)` | 랭킹 파일 전체 읽기 (없으면 0개) |
+| `save_rank(file, name, score)` | 같은 이름이 있으면 더 높을 때만 갱신, 없으면 추가 후 파일 다시 쓰기 |
+| `show_rank(file, title)` | 선택 정렬(점수 내림차순) → TOP 10 출력, 동점은 같은 등수 |
+
+## editor.c - 스테이지 만들기
+| 함수 | 하는 일 |
+|---|---|
+| `print_station_list(m)` | 역을 번호와 함께 5개씩 출력 |
+| `ask_station(m, msg)` | 역 번호 입력 (0/Enter = 취소·끝), 없으면 -1 |
+| `make_stage(m, filename)` | 출발·도착·공사역·제한 시간 입력 → `find_best`로 깰 수 있는지 검사 → 파일 저장. 성공 1 |
+
+## color.c - 색상
+| 함수 | 하는 일 |
+|---|---|
+| `color_init()` | 윈도우 콘솔에서 ANSI 색상 켜기 (안 되면 색상 끔) |
+| `col(code)` | 색상이 켜져 있으면 code, 꺼져 있으면 "" |
+| `line_color(line)` | 노선별 색상 |
 
 ## main.c - 메뉴
 | 함수 | 하는 일 |
 |---|---|
+| `count_stages()` | stage1.txt부터 파일이 있는 데까지 개수 세기 |
+| `load_save()` / `write_save()` | save.txt에서 진행(cleared)·색상 설정 읽기/쓰기 |
 | `print_rule()` | 게임 방법 출력 |
-| `play_game(m)` | stage1~3을 차례로 진행, 끝나면 이름 입력받아 랭킹 저장 (0이면 건너뜀) |
-| `main()` | lines.txt 로드 후 메뉴 반복 (1 시작 / 2 방법 / 3 랭킹 / 4 종료) |
+| `ask_name()` | 랭킹용 이름 입력 (Enter 유지, 0 기록 안 함) |
+| `play_from(m, from, ranked)` | from번 스테이지부터 진행. 클리어마다 스테이지 랭킹·진행 저장, 처음부터 한 경우만 전체 랭킹 저장 |
+| `select_stage(m)` | 클리어/도전 가능/잠김 표시 후 골라서 이어하기 |
+| `rank_menu()` | 전체 랭킹 또는 스테이지별 랭킹 선택 |
+| `editor_menu(m)` | 다음 번호 stageN.txt로 스테이지 만들기 |
+| `main()` | 메뉴 반복 (1 시작 / 2 스테이지 선택 / 3 방법 / 4 랭킹 / 5 만들기 / 6 색상 / 7 종료) |
 
 ## 예외 처리 정리
 | 상황 | 처리 |
@@ -58,4 +83,12 @@ gcc -o subway main.c map.c game.c rank.c
 | 스테이지 파일에 time/start/goal 누락 | 에러 출력 후 로드 실패 |
 | 메뉴에 숫자 아닌 입력 | -1 처리 → "1~N 중에서 골라주세요" |
 | 종점에서 더 이동 / 공사역으로 이동 / 환승역 아닌 곳에서 환승 | 안내 출력, 시간 소모 없음 |
-| 랭킹 파일 없음 | "아직 랭킹 기록이 없습니다" 출력 |
+| 랭킹 파일 없음 | "아직 기록이 없습니다" 출력 |
+| 되돌릴 행동 없음 (스택 비었음) | 안내 출력, 시간 소모 없음 |
+| 되돌리기 스택 가득 참 (100) | 이동/환승 막고 되돌리기 안내 |
+| 잠긴 스테이지 선택 | 먼저 깰 스테이지 안내 |
+| save.txt 없음 | 진행 0, 색상 켜짐으로 시작 |
+| 스테이지 만들기: 출발=도착 / 출발·도착을 공사역 / 중복 공사역 | 안내 후 다시 입력 |
+| 스테이지 만들기: 도착 불가 | 저장하지 않음 |
+| 스테이지 만들기: 제한 시간이 최단 시간보다 짧거나 99 초과 | 다시 입력 |
+| 윈도우 콘솔이 ANSI 색상 미지원 | 색상 자동으로 끔 |

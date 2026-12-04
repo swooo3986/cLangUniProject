@@ -31,10 +31,11 @@ typedef struct {
     int timeLimit;       /* 제한 시간(분) */
 } Map;
 
+int find_station(const Map *m, const char *name); /* 이름으로 역 번호 찾기 (없으면 -1) */
 int load_lines(Map *m, const char *filename);   /* lines.txt 읽기 */
 int load_stage(Map *m, const char *filename);   /* stageN.txt 읽기 */
 int lines_of_station(const Map *m, int st, int out[]); /* 그 역을 지나는 노선들 */
 int find_pos(const Map *m, int line, int st);   /* 노선 안에서 역의 위치 (없으면 -1) */
-void print_map(const Map *m, int cur);          /* 노선도 출력 */
+void print_map(const Map *m, int cur);          /* 노선도 출력 (cur: 현재역, -1이면 표시 안 함) */
 
 #endif
